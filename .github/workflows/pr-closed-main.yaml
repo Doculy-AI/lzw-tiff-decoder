@@ -1,5 +1,10 @@
 name: "Main PR Closed (Release)"
 
+# A self-contained copy of the shared Doculy-AI typescript-release-npmpkg-standard
+# flow (version from the merged PR's squash subject, tag, GitHub release, publish).
+# This repository is public, and a public repository cannot call reusable workflows
+# from the private Doculy-AI/github-actions repository.
+
 on:
   pull_request:
     types: [closed]
@@ -17,5 +22,102 @@ concurrency:
 jobs:
   main-release:
     if: github.event.pull_request.merged == true
-    uses: Doculy-AI/github-actions/.github/workflows/typescript-release-npmpkg-standard.yaml@v1
-    secrets: inherit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22.23.1
+          registry-url: "https://npm.pkg.github.com/"
+          scope: "@doculy-ai"
+      - name: Setup git user
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+      - name: Install package dependencies
+        run: yarn install --frozen-lockfile
+      - name: Build
+        run: yarn build
+      - name: Test
+        run: yarn test
+
+      - name: Increment project version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          CURRENT_VERSION=$(node -p "require('./package.json').version")
+          echo "base_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          # Patch by default; the squash commit subject (not the body) picks minor or major.
+          VERCMDARGS="patch"
+          SUBJECT=$(git log -1 --pretty=%s)
+          if echo "$SUBJECT" | grep -qE "^([a-z]+(\(.+\))?!:|BREAKING CHANGE|major(\(.+\))?:)"; then
+            VERCMDARGS="major"
+          elif echo "$SUBJECT" | grep -qE "^(feat(ure)?(\(.+\))?:)"; then
+            VERCMDARGS="minor"
+          fi
+          echo "Version args: $VERCMDARGS"
+          npm version $VERCMDARGS
+          NEW_VERSION=$(node -p "require('./package.json').version")
+          echo "Current version: $CURRENT_VERSION"
+          echo "New version: $NEW_VERSION"
+          echo "new_version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
+          echo "new_version_tag=v$NEW_VERSION" >> "$GITHUB_OUTPUT"
+
+      # A re-run recomputes the same version; a tag on origin that descends from this
+      # run's base commit means the push already happened.
+      - name: Check for existing release tag
+        id: existing
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.version.outputs.new_version_tag }}"
+          BASE_SHA="${{ steps.version.outputs.base_sha }}"
+          if ! git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null 2>&1; then
+            echo "tag_pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git fetch --no-tags --quiet origin "+refs/tags/${TAG}:refs/release-check/existing"
+          TAG_SHA=$(git rev-parse "refs/release-check/existing^{commit}")
+          if git merge-base --is-ancestor "$BASE_SHA" "$TAG_SHA"; then
+            echo "tag_pushed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error title=Release tag collision::Tag ${TAG} already exists at ${TAG_SHA}, not on top of ${BASE_SHA}."
+            exit 1
+          fi
+
+      - name: Git push changes
+        if: steps.existing.outputs.tag_pushed != 'true'
+        run: git push --atomic origin HEAD:${{ github.event.pull_request.base.ref }} --follow-tags
+
+      - name: Create release with notes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.new_version_tag }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $TAG already exists, skipping."
+          else
+            gh release create "$TAG" --repo="$GITHUB_REPOSITORY" --title="Release $TAG" --generate-notes \
+              --notes "index_bg.wasm sha256: \`$(cat dist/index_bg.wasm.sha256)\`"
+          fi
+
+      - name: Publish npm
+        shell: bash
+        run: |
+          set -euo pipefail
+          PKG_NAME=$(node -p "require('./package.json').name")
+          PKG_VER=$(node -p "require('./package.json').version")
+          if npm view "${PKG_NAME}@${PKG_VER}" version >/dev/null 2>&1; then
+            echo "${PKG_NAME}@${PKG_VER} already published, skipping."
+          else
+            npm publish
+          fi
+          echo "Published ${PKG_NAME}@${PKG_VER}, index_bg.wasm sha256 $(cat dist/index_bg.wasm.sha256)" >> "$GITHUB_STEP_SUMMARY"
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}

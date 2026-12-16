@@ -1,22 +1,38 @@
 name: CI
 
+# A self-contained copy of the steps the shared Doculy-AI typescript-ci workflow runs.
+# This repository is public, and a public repository cannot call reusable workflows
+# from the private Doculy-AI/github-actions repository.
+
 on:
   pull_request:
     branches: [main]
     paths-ignore:
       - "**.md"
-      - ".github/**"
       - "docs/**"
 
 concurrency:
   group: ci-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
-  # yarn build compiles the module in a digest-pinned rust:*-slim image and logs its sha256;
-  # yarn test runs cargo test in the same image, then a smoke test of the ES module and CommonJS entries.
   ci:
-    uses: Doculy-AI/github-actions/.github/workflows/typescript-ci.yaml@v1
-    with:
-      yarn-lint: false
-      yarn-test: true
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22.23.1
+      - name: Install package dependencies
+        run: yarn install --frozen-lockfile
+      # Compiles the module in the digest-pinned rust:*-slim image and logs its sha256.
+      - name: Build
+        run: yarn build
+      # cargo test in the same image, then smoke tests of the ES module and CommonJS entries.
+      - name: Test
+        run: yarn test
+      - name: Record the module hash
+        run: echo "index_bg.wasm sha256 \`$(cat dist/index_bg.wasm.sha256)\`" >> "$GITHUB_STEP_SUMMARY"
