@@ -5,28 +5,34 @@
   "license": "MIT",
   "description": "WASM LZW decoder for TIFF images.",
   "type": "module",
+  "main": "index.cjs",
   "module": "index.mjs",
   "types": "index.d.ts",
   "sideEffects": false,
   "files": [
     "index.mjs",
-    "index.d.ts"
+    "index.cjs",
+    "index.d.ts",
+    "index.d.cts",
+    "dist/web/index.js",
+    "dist/wasm-bytes.mjs",
+    "dist/node/index.cjs",
+    "dist/node/index_bg.wasm",
+    "dist/index_bg.wasm.sha256"
   ],
   "exports": {
     ".": {
-      "types": "./index.d.ts",
-      "default": "./index.mjs"
+      "import": {
+        "types": "./index.d.ts",
+        "default": "./index.mjs"
+      },
+      "require": {
+        "types": "./index.d.cts",
+        "default": "./index.cjs"
+      }
     }
   },
   "scripts": {
-    "build": "rollup -c && tsc",
-    "prepublishOnly": "npm run build"
-  },
-  "devDependencies": {
-    "@rollup/plugin-terser": "^0.4.4",
-    "@wasm-tool/rollup-plugin-rust": "^3.1.4",
-    "rollup": "^4.57.1",
-    "rollup-plugin-esbuild": "^6.2.1",
-    "typescript": "^5.8.2"
+    "build": "sh scripts/in-rust-image.sh sh scripts/build-wasm.sh && node scripts/inline-wasm.mjs"
   }
 }

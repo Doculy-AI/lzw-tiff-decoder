@@ -6,5 +6,5 @@ wasm-pack.log
 
 node_modules/
 package-lock.json
-index.d.ts
-index.mjs
+dist/
+.cache/
