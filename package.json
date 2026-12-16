@@ -1,6 +1,6 @@
 {
   "name": "@doculy-ai/lzw-tiff-decoder",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "author": "Trevor James Manz",
   "license": "MIT",
   "description": "WASM LZW decoder for TIFF images, with ES module and CommonJS entries. A fork of @developmentseed/lzw-tiff-decoder.",
