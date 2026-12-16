@@ -1,0 +1,22 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - ".github/**"
+      - "docs/**"
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  # yarn build compiles the module in a digest-pinned rust:*-slim image and logs its sha256;
+  # yarn test runs cargo test in the same image, then a smoke test of the ES module and CommonJS entries.
+  ci:
+    uses: Doculy-AI/github-actions/.github/workflows/typescript-ci.yaml@v1
+    with:
+      yarn-lint: false
+      yarn-test: true

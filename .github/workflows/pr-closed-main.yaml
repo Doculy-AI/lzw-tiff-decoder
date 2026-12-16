@@ -1,0 +1,21 @@
+name: "Main PR Closed (Release)"
+
+on:
+  pull_request:
+    types: [closed]
+    branches:
+      - main
+    paths-ignore:
+      - "**.md"
+      - ".github/**"
+      - "docs/**"
+
+concurrency:
+  group: pr-main-closed-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  main-release:
+    if: github.event.pull_request.merged == true
+    uses: Doculy-AI/github-actions/.github/workflows/typescript-release-npmpkg-standard.yaml@v1
+    secrets: inherit

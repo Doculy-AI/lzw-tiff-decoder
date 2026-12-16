@@ -37,7 +37,8 @@
     }
   },
   "scripts": {
-    "build": "sh scripts/in-rust-image.sh sh scripts/build-wasm.sh && node scripts/inline-wasm.mjs"
+    "build": "sh scripts/in-rust-image.sh sh scripts/build-wasm.sh && node scripts/inline-wasm.mjs",
+    "test": "sh scripts/in-rust-image.sh cargo test --locked && node test/smoke.cjs && node test/smoke.mjs"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com",

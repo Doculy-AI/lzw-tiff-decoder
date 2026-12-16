@@ -1,0 +1,6 @@
+{
+  "comment": "9-bit MSB TIFF LZW codes. withEnd is Clear (256), 'A' (65), end (257); noEnd drops the end code; invalid starts with code 511, which a fresh table does not hold.",
+  "max": 16,
+  "valid": { "withEnd": [128, 16, 96, 32] },
+  "invalid": { "noEnd": [128, 16, 64], "empty": [], "invalidCode": [255, 128] }
+}
