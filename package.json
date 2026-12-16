@@ -1,9 +1,13 @@
 {
-  "name": "@developmentseed/lzw-tiff-decoder",
+  "name": "@doculy-ai/lzw-tiff-decoder",
   "version": "0.2.2",
   "author": "Trevor James Manz",
   "license": "MIT",
-  "description": "WASM LZW decoder for TIFF images.",
+  "description": "WASM LZW decoder for TIFF images, with ES module and CommonJS entries. A fork of @developmentseed/lzw-tiff-decoder.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Doculy-AI/lzw-tiff-decoder.git"
+  },
   "type": "module",
   "main": "index.cjs",
   "module": "index.mjs",
@@ -34,5 +38,10 @@
   },
   "scripts": {
     "build": "sh scripts/in-rust-image.sh sh scripts/build-wasm.sh && node scripts/inline-wasm.mjs"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "@doculy-ai": "https://npm.pkg.github.com",
+    "access": "public"
   }
 }
