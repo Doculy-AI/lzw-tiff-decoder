@@ -1,32 +1,48 @@
 {
-  "name": "@developmentseed/lzw-tiff-decoder",
+  "name": "@doculy-ai/lzw-tiff-decoder",
   "version": "0.2.2",
   "author": "Trevor James Manz",
   "license": "MIT",
-  "description": "WASM LZW decoder for TIFF images.",
+  "description": "WASM LZW decoder for TIFF images, with ES module and CommonJS entries. A fork of @developmentseed/lzw-tiff-decoder.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Doculy-AI/lzw-tiff-decoder.git"
+  },
   "type": "module",
+  "main": "index.cjs",
   "module": "index.mjs",
   "types": "index.d.ts",
   "sideEffects": false,
   "files": [
     "index.mjs",
-    "index.d.ts"
+    "index.cjs",
+    "index.d.ts",
+    "index.d.cts",
+    "dist/web/index.js",
+    "dist/wasm-bytes.mjs",
+    "dist/node/index.cjs",
+    "dist/node/index_bg.wasm",
+    "dist/index_bg.wasm.sha256"
   ],
   "exports": {
     ".": {
-      "types": "./index.d.ts",
-      "default": "./index.mjs"
+      "import": {
+        "types": "./index.d.ts",
+        "default": "./index.mjs"
+      },
+      "require": {
+        "types": "./index.d.cts",
+        "default": "./index.cjs"
+      }
     }
   },
   "scripts": {
-    "build": "rollup -c && tsc",
-    "prepublishOnly": "npm run build"
+    "build": "sh scripts/in-rust-image.sh sh scripts/build-wasm.sh && node scripts/inline-wasm.mjs",
+    "test": "sh scripts/in-rust-image.sh cargo test --locked && node test/smoke.cjs && node test/smoke.mjs"
   },
-  "devDependencies": {
-    "@rollup/plugin-terser": "^0.4.4",
-    "@wasm-tool/rollup-plugin-rust": "^3.1.4",
-    "rollup": "^4.57.1",
-    "rollup-plugin-esbuild": "^6.2.1",
-    "typescript": "^5.8.2"
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com",
+    "@doculy-ai": "https://npm.pkg.github.com",
+    "access": "public"
   }
 }
